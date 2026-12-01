@@ -161,7 +161,4 @@ function tituloTurma(t) {
   const texto = dias.length > 1 ? dias.slice(0, -1).join(', ') + ' e ' + dias[dias.length - 1] : dias[0];
   return texto + ' · ' + n + ' encontros';
 }
-// Cards da home e de /cursos (2026-12-01): até 3 turmas abertas por card; acima disso, "+N na página do curso".
-const MAX_TURMAS_CARD = 3;
-
-module.exports = { CATEGORIAS, icone, reais, dataTurma, quando, agenda, ordenar, larguras, categoriasEmUso, slugCurso, urlCurso, urlOnline, urlEbook, urlWebinario, requisitoCurso, URL_ESCOLA_DIGITAL, nomeDia, horarioUnico, dataDoCard, inicioDaContagem, tituloTurma, MAX_TURMAS_CARD };
+module.exports = { CATEGORIAS, icone, reais, dataTurma, quando, agenda, ordenar, larguras, categoriasEmUso, slugCurso, urlCurso, urlOnline, urlEbook, urlWebinario, requisitoCurso, URL_ESCOLA_DIGITAL, nomeDia, horarioUnico, dataDoCard, inicioDaContagem, tituloTurma };

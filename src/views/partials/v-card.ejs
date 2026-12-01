@@ -1,9 +1,8 @@
 <%
   // Card de curso da vitrine (home e /cursos). Espera: curso, largura (4|6|8|12), vitrine,
-  // taxaExibicao, cfgMap. O curso traz as turmas abertas em curso.turmas (a mais próxima primeiro) e,
-  // em curso._count.turmas, quantas abertas ele tem (o card mostra até 3: partials/v-turmas-card).
+  // taxaExibicao, cfgMap. O curso traz todas as turmas abertas em curso.turmas (a mais próxima primeiro);
+  // o card lista cada uma com o seu "Inscrever-se" (partials/v-turmas-card).
   var _turma = curso.turmas && curso.turmas[0];
-  var _totalTurmas = curso._count && curso._count.turmas != null ? curso._count.turmas : (curso.turmas || []).length;
   var _largo = largura >= 8;
   var _taxa = Number(taxaExibicao(curso, cfgMap));
 %>
@@ -26,7 +25,7 @@
       <% if (vitrine.requisitoCurso(curso)) { %><span><%= vitrine.requisitoCurso(curso) %></span><% } %>
       <% if (_largo) { %><span>Presencial</span><% } %>
     </div>
-    <%- include('v-turmas-card', { curso: curso, turmas: curso.turmas || [], total: _totalTurmas, vitrine: vitrine }) %>
+    <%- include('v-turmas-card', { curso: curso, turmas: curso.turmas || [], vitrine: vitrine }) %>
     <div class="v-card-pe">
       <div class="v-preco">
         <small>Matrícula à vista</small>

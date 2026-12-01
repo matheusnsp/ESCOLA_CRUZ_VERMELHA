@@ -256,9 +256,8 @@ function catalogo(res, chave, carregar) {
 }
 
 // Cursos do catálogo público com as turmas abertas e a categoria (extras), já na ordem da vitrine:
-// turma aberta mais próxima primeiro. Home e /cursos (2026-12-01): até 6 turmas abertas por curso, cada
-// uma com as aulas (data e horário) para o card dizer o dia da semana e os encontros, e _count.turmas
-// com quantas abertas o curso tem (o card mostra 3 e avisa "+N na página do curso").
+// turma aberta mais próxima primeiro. Home e /cursos (2026-12-01): todas as turmas abertas de cada curso,
+// cada uma com as aulas (data e horário) para o card dizer o dia da semana e os encontros.
 async function carregarVitrine(filtro, { agenda = false } = {}) {
   const cursos = await prisma.curso.findMany({
     where: filtro,
@@ -267,10 +266,8 @@ async function carregarVitrine(filtro, { agenda = false } = {}) {
       turmas: {
         where: turmasAbertas(),
         orderBy: { inicioPrevisto: 'asc' },
-        take: 6,
         include: { aulas: { orderBy: { data: 'asc' }, select: { data: true, horario: true } } },
       },
-      _count: { select: { turmas: { where: turmasAbertas() } } },
     },
   });
   void agenda; // a agenda de /cursos usa as mesmas turmas

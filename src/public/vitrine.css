@@ -601,8 +601,6 @@ html.v-menu-aberto .v-acoes .v-so-pc, html.v-menu-aberto .v-acoes .v-user { disp
 .v-turma-mini .t span { display: block; font-size: 12.5px; color: #777; margin: 2px 0 0; }
 .v-turma-mini .b { flex: none; font-size: 12.5px; font-weight: 700; color: var(--v-red); white-space: nowrap; }
 .v-turma-mini .b i { font-size: 11px; margin-left: 3px; }
-.v-turmas-mais { font-size: 12.5px; font-weight: 700; color: var(--v-red); text-decoration: none; padding: 2px 0 0 2px; }
-.v-turmas-mais:hover { text-decoration: underline; }
 @media (max-width: 480px) { .v-turma-mini { flex-wrap: wrap; } .v-turma-mini .b { width: 100%; padding-left: 52px; } }
 .v-cc-pe { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--v-line); }
 .v-cc-ver {
