@@ -111,4 +111,57 @@ const urlWebinario = (curso) => URL_ESCOLA_DIGITAL + '/webinario/' + slugCurso(c
 const PUBLICO_SAUDE = 'Profissionais e estudantes da saúde';
 const requisitoCurso = (curso) => (!curso ? null : curso.exigeComprovanteSaude ? PUBLICO_SAUDE : curso.escolaridadeMinima || null);
 
-module.exports = { CATEGORIAS, icone, reais, dataTurma, quando, agenda, ordenar, larguras, categoriasEmUso, slugCurso, urlCurso, urlOnline, urlEbook, urlWebinario, requisitoCurso, URL_ESCOLA_DIGITAL };
+// ── Turma nos cards (página do curso, home e /cursos) ──────────────────────────────────────────
+// A data da aula é só dia (sem hora), então o dia da semana é lido em UTC; a data prevista da turma, em Brasília.
+function nomeDia(d, fuso) {
+  const s = new Date(d).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: fuso });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function pluralDia(d, vezes) {
+  if (vezes < 2) return d;
+  return d.indexOf('-feira') > 0 ? d.replace('-feira', 's-feiras') : d + 's';
+}
+// Horário igual em todas as aulas? Aí ele aparece uma vez; senão cada data sai com o seu.
+function horarioUnico(t) {
+  const aulas = t.aulas || [];
+  return aulas.every((a) => a.horario === aulas[0].horario);
+}
+// Data do quadrado vermelho: a da primeira aula, quando a turma tem aulas (o "início previsto" pode ter
+// ficado diferente dela); senão, o início previsto.
+function dataDoCard(t) {
+  if (t.aulas && t.aulas.length) {
+    const p = new Date(t.aulas[0].data).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', timeZone: 'UTC' }).split(' de ');
+    return { dia: p[0], mes: p[1] };
+  }
+  return dataTurma(t.inicioPrevisto);
+}
+// Momento da contagem regressiva: a primeira aula na hora em que começa ("09:00 – 17:00" → 09:00 de
+// Brasília); sem aulas, o início previsto. Assim a contagem bate com a data do quadrado vermelho.
+function inicioDaContagem(t) {
+  if (t.aulas && t.aulas.length) {
+    const dia = new Date(t.aulas[0].data).toISOString().slice(0, 10);
+    const h = (String(t.aulas[0].horario || '').match(/(\d{1,2}):(\d{2})/) || [null, '08', '00']);
+    return new Date(dia + 'T' + String(h[1]).padStart(2, '0') + ':' + h[2] + ':00-03:00').toISOString();
+  }
+  return new Date(t.inicioPrevisto).toISOString();
+}
+// Título do card: o dia da semana e quantos encontros, sem repetir a data. Com várias aulas, lista os dias
+// da semana em que elas caem, no plural quando repetem: "Sábado e sextas-feiras · 13 encontros".
+function tituloTurma(t) {
+  const aulas = t.aulas || [];
+  const n = aulas.length;
+  if (n <= 1) {
+    const dia = n ? nomeDia(aulas[0].data, 'UTC') : nomeDia(t.inicioPrevisto, 'America/Sao_Paulo');
+    return n ? dia + ' · 1 encontro' : dia;
+  }
+  const ordem = []; const vezes = {};
+  aulas.forEach((a) => { const d = nomeDia(a.data, 'UTC'); if (!vezes[d]) { vezes[d] = 0; ordem.push(d); } vezes[d]++; });
+  let dias = ordem.map((d) => pluralDia(d, vezes[d]));
+  dias = dias.map((d, i) => (i ? d.toLowerCase() : d));
+  const texto = dias.length > 1 ? dias.slice(0, -1).join(', ') + ' e ' + dias[dias.length - 1] : dias[0];
+  return texto + ' · ' + n + ' encontros';
+}
+// Cards da home e de /cursos (2026-12-01): até 3 turmas abertas por card; acima disso, "+N na página do curso".
+const MAX_TURMAS_CARD = 3;
+
+module.exports = { CATEGORIAS, icone, reais, dataTurma, quando, agenda, ordenar, larguras, categoriasEmUso, slugCurso, urlCurso, urlOnline, urlEbook, urlWebinario, requisitoCurso, URL_ESCOLA_DIGITAL, nomeDia, horarioUnico, dataDoCard, inicioDaContagem, tituloTurma, MAX_TURMAS_CARD };

@@ -586,6 +586,24 @@ html.v-menu-aberto .v-acoes .v-so-pc, html.v-menu-aberto .v-acoes .v-user { disp
 .v-cc-turma-aberta { background: #ecf8f1; color: #2f6b4f; }
 .v-cc-turma-aberta i { color: var(--v-green); }
 .v-cc-turma-aberta b { color: #0f5132; }
+/* Turmas abertas no card (home e /cursos, 2026-12-01): até 3, cada uma com o seu "Inscrever-se".
+   Fica por cima do link que cobre o card inteiro (z-index 4 > 3). */
+.v-turmas-mini { position: relative; z-index: 4; display: flex; flex-direction: column; gap: 6px; margin: 14px 0 4px; }
+.v-card .v-turmas-mini { margin-top: 0; margin-bottom: 14px; }
+.v-turmas-mini-rot { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #9c0f1d; }
+.v-turma-mini { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #eee3e3; border-radius: 12px; background: #fff; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.v-turma-mini:hover, .v-turma-mini:focus-visible { border-color: var(--v-red); box-shadow: 0 2px 10px rgba(217, 35, 46, .12); outline: none; }
+.v-turma-mini .d { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 10px; background: var(--v-red); color: #fff; font-weight: 800; line-height: 1; }
+.v-turma-mini .d b { font-size: 17px; }
+.v-turma-mini .d span { font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
+.v-turma-mini .t { flex: 1; min-width: 0; line-height: 1.25; }
+.v-turma-mini .t b { display: block; font-size: 14px; color: var(--v-ink); }
+.v-turma-mini .t span { display: block; font-size: 12.5px; color: #777; margin: 2px 0 0; }
+.v-turma-mini .b { flex: none; font-size: 12.5px; font-weight: 700; color: var(--v-red); white-space: nowrap; }
+.v-turma-mini .b i { font-size: 11px; margin-left: 3px; }
+.v-turmas-mais { font-size: 12.5px; font-weight: 700; color: var(--v-red); text-decoration: none; padding: 2px 0 0 2px; }
+.v-turmas-mais:hover { text-decoration: underline; }
+@media (max-width: 480px) { .v-turma-mini { flex-wrap: wrap; } .v-turma-mini .b { width: 100%; padding-left: 52px; } }
 .v-cc-pe { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--v-line); }
 .v-cc-ver {
   display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 11px 16px; border-radius: 999px;
