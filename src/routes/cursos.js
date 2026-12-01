@@ -255,9 +255,10 @@ function catalogo(res, chave, carregar) {
   return cacheRapido.doCatalogo(chave, carregar);
 }
 
-// Cursos do catálogo público com a próxima turma aberta e a categoria (extras), já na ordem da
-// vitrine: turma aberta mais próxima primeiro. Com agenda (página /cursos), vêm até 6 turmas
-// abertas por curso, cada uma com a primeira aula (horário).
+// Cursos do catálogo público com as turmas abertas e a categoria (extras), já na ordem da vitrine:
+// turma aberta mais próxima primeiro. Home e /cursos (2026-12-01): até 6 turmas abertas por curso, cada
+// uma com as aulas (data e horário) para o card dizer o dia da semana e os encontros, e _count.turmas
+// com quantas abertas o curso tem (o card mostra 3 e avisa "+N na página do curso").
 async function carregarVitrine(filtro, { agenda = false } = {}) {
   const cursos = await prisma.curso.findMany({
     where: filtro,
@@ -266,11 +267,13 @@ async function carregarVitrine(filtro, { agenda = false } = {}) {
       turmas: {
         where: turmasAbertas(),
         orderBy: { inicioPrevisto: 'asc' },
-        take: agenda ? 6 : 1,
-        ...(agenda ? { include: { aulas: { orderBy: { data: 'asc' }, take: 1 } } } : {}),
+        take: 6,
+        include: { aulas: { orderBy: { data: 'asc' }, select: { data: true, horario: true } } },
       },
+      _count: { select: { turmas: { where: turmasAbertas() } } },
     },
   });
+  void agenda; // a agenda de /cursos usa as mesmas turmas
   await extras.anexar('curso', cursos);
   // Escola Digital (2026-11): o catálogo e a home são só presencial (sem o selo "100% online"); os cursos
   // online ficam na /escola-digital. O curso só online nunca entra como presencial (nem para o DEV).

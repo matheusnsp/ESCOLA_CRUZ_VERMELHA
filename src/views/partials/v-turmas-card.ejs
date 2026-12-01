@@ -1,0 +1,20 @@
+<%#
+  Turmas abertas no card do curso (home e /cursos, 2026-12-01). Espera: curso, turmas (abertas, da mais
+  próxima para a mais distante, cada uma com as aulas), total (quantas abertas o curso tem), vitrine.
+  Até vitrine.MAX_TURMAS_CARD turmas, cada uma com o seu "Inscrever-se"; acima disso, "+N na página do curso".
+  O card inteiro é um link (overlay): este bloco fica por cima dele (z-index) para os botões funcionarem.
+%>
+<% var _lista = (turmas || []).slice(0, vitrine.MAX_TURMAS_CARD); var _total = Math.max(Number(total) || 0, (turmas || []).length); var _resto = _total - _lista.length; %>
+<% if (_lista.length) { %>
+<div class="v-turmas-mini">
+  <span class="v-turmas-mini-rot"><%= _total > 1 ? _total + ' turmas abertas · escolha a sua' : 'Turma aberta' %></span>
+  <% _lista.forEach(function (t) { var _d = vitrine.dataDoCard(t); var _h = t.aulas && t.aulas.length && vitrine.horarioUnico(t) ? t.aulas[0].horario : ''; %>
+  <a class="v-turma-mini" href="/inscrever/<%= t.id %>" aria-label="Inscrever-se na turma de <%= _d.dia %> de <%= _d.mes %>: <%= vitrine.tituloTurma(t) %>">
+    <span class="d"><b><%= _d.dia %></b><span><%= _d.mes.slice(0, 3) %></span></span>
+    <span class="t"><b><%= vitrine.tituloTurma(t) %></b><span><%= _h ? _h + ' · ' : '' %>Centro do Rio</span></span>
+    <span class="b">Inscrever-se <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+  </a>
+  <% }) %>
+  <% if (_resto > 0) { %><a class="v-turmas-mais" href="<%= vitrine.urlCurso(curso) %>#turmas">+<%= _resto %> <%= _resto === 1 ? 'turma' : 'turmas' %> na página do curso</a><% } %>
+</div>
+<% } %>

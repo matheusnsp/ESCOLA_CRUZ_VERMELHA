@@ -35,11 +35,8 @@
         <i class="fa-solid fa-laptop" aria-hidden="true"></i>
         <span><b>100% online, no seu ritmo.</b> Pelo celular, com certificado ao concluir.</span>
       </div>
-    <% } else if (_t) { var _d = vitrine.dataTurma(_t.inicioPrevisto); var _h = _t.aulas && _t.aulas[0] && _t.aulas[0].horario; %>
-      <div class="v-cc-turma v-cc-turma-aberta">
-        <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
-        <span><b>Próxima turma: <%= _d.dia %> de <%= _d.mes %></b><% if (_h) { %> · <span class="v-sem-quebra"><%= _h %></span><% } %><% if (_turmas.length > 1) { %><br><%= _turmas.length %> turmas com inscrições abertas<% } %></span>
-      </div>
+    <% } else if (_t) { %>
+      <%- include('v-turmas-card', { curso: curso, turmas: _turmas, total: curso._count && curso._count.turmas != null ? curso._count.turmas : _turmas.length, vitrine: vitrine }) %>
     <% } else { %>
       <div class="v-cc-turma">
         <i class="fa-regular fa-calendar" aria-hidden="true"></i>
