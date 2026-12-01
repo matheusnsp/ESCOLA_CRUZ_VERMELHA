@@ -36,7 +36,7 @@
         <span><b>100% online, no seu ritmo.</b> Pelo celular, com certificado ao concluir.</span>
       </div>
     <% } else if (_t) { %>
-      <%- include('v-turmas-card', { curso: curso, turmas: _turmas, total: curso._count && curso._count.turmas != null ? curso._count.turmas : _turmas.length, vitrine: vitrine }) %>
+      <%- include('v-turmas-card', { curso: curso, turmas: _turmas, vitrine: vitrine }) %>
     <% } else { %>
       <div class="v-cc-turma">
         <i class="fa-regular fa-calendar" aria-hidden="true"></i>

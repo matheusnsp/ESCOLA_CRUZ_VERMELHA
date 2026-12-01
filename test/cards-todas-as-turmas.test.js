@@ -1,5 +1,5 @@
-// Site (2026-12-01): os cards da home e de /cursos mostram até 3 turmas abertas, cada uma com o seu
-// "Inscrever-se"; acima de 3, "+N na página do curso". Os helpers da turma moraram em lib/vitrine.js.
+// Site (2026-12-01): os cards da home e de /cursos mostram TODAS as turmas abertas, cada uma com o seu
+// "Inscrever-se" (sem limite, a pedido da escola). Os helpers da turma moraram em lib/vitrine.js.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -9,7 +9,7 @@ const vitrine = require('../src/lib/vitrine');
 
 const V = (p) => path.join(__dirname, '..', 'src', 'views', p);
 const turma = (id, dia, horario = '09:00 – 17:00') => ({ id, inicioPrevisto: new Date(`2027-01-${dia}T12:00:00-03:00`), aulas: [{ data: new Date(`2027-01-${dia}T00:00:00.000Z`), horario }] });
-const curso = (turmas, total) => ({ id: 'c1', nome: 'Curso Teste', descricao: 'Desc', cargaHoraria: 8, precoAvista: 150, categoria: 'saude', turmas, _count: { turmas: total == null ? turmas.length : total } });
+const curso = (turmas) => ({ id: 'c1', nome: 'Curso Teste', descricao: 'Desc', cargaHoraria: 8, precoAvista: 150, categoria: 'saude', turmas });
 const locais = { vitrine, taxaExibicao: () => 99, cfgMap: {}, urlCurso: vitrine.urlCurso, cupomSite: null, cupons: new Map() };
 const home = (c) => ejs.renderFile(V('partials/v-card.ejs'), { ...locais, curso: c, largura: 6 });
 const cat = (c) => ejs.renderFile(V('partials/v-card-cat.ejs'), { ...locais, curso: c });
@@ -18,7 +18,6 @@ test('helpers da turma vivem em lib/vitrine.js e a página do curso usa os da li
   assert.equal(vitrine.tituloTurma(turma('t', '15')), 'Sexta-feira · 1 encontro');
   assert.equal(vitrine.dataDoCard(turma('t', '15')).dia, '15');
   assert.equal(vitrine.inicioDaContagem(turma('t', '15')), '2027-01-15T12:00:00.000Z');
-  assert.equal(vitrine.MAX_TURMAS_CARD, 3);
   const src = fs.readFileSync(V('curso-detalhe.ejs'), 'utf8');
   assert.doesNotMatch(src, /function tituloTurma|function dataDoCard|function nomeDia/);
   assert.match(src, /vitrine\.tituloTurma\(/);
@@ -31,15 +30,13 @@ test('card da home: 2 turmas, cada uma com o seu Inscrever-se, sem o chip "Iníc
   assert.match(html, /href="\/inscrever\/t2"/);
   assert.equal((html.match(/class="v-turma-mini"/g) || []).length, 2);
   assert.doesNotMatch(html, /<span>Início /);
-  assert.doesNotMatch(html, /v-turmas-mais/);
 });
 
-test('card da home: 5 turmas abertas → 3 no card e "+2 turmas na página do curso"', async () => {
+test('card da home: 5 turmas abertas → as 5 no card, sem "+N"', async () => {
   const html = await home(curso([turma('t1', '02'), turma('t2', '08'), turma('t3', '15'), turma('t4', '22'), turma('t5', '29')]));
   assert.match(html, /5 turmas abertas/);
-  assert.equal((html.match(/class="v-turma-mini"/g) || []).length, 3);
-  assert.match(html, /\+2 turmas na página do curso/);
-  assert.match(html, /href="[^"]*#turmas"/);
+  assert.equal((html.match(/class="v-turma-mini"/g) || []).length, 5);
+  assert.doesNotMatch(html, /na página do curso|v-turmas-mais/);
 });
 
 test('card da home: uma turma → "Turma aberta"; nenhuma → "Turmas em breve", sem bloco', async () => {
@@ -61,11 +58,10 @@ test('card de /cursos: o mesmo bloco no lugar de "Próxima turma"; horário só 
   assert.match(varia, /<span>Centro do Rio<\/span>/);
 });
 
-test('rota: home e /cursos carregam as turmas com as aulas e a contagem de abertas', () => {
+test('rota: home e /cursos carregam todas as turmas abertas com as aulas (sem take)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'routes', 'cursos.js'), 'utf8');
   const fn = src.slice(src.indexOf('async function carregarVitrine'), src.indexOf('async function carregarCatalogo'));
-  assert.match(fn, /take: 6,/);
+  assert.doesNotMatch(fn, /take: /);
   assert.match(fn, /aulas: \{ orderBy: \{ data: 'asc' \}, select: \{ data: true, horario: true \} \}/);
-  assert.match(fn, /_count: \{ select: \{ turmas: \{ where: turmasAbertas\(\) \} \} \}/);
-  assert.doesNotMatch(fn, /take: agenda \? 6 : 1/);
+  assert.doesNotMatch(fn, /_count/);
 });
