@@ -1907,6 +1907,53 @@ a.mr-num:hover { border-color: var(--linha); }
 .fin-conta-barra span { display: block; height: 100%; border-radius: 999px; background: var(--vermelho); min-width: 0; }
 .fin-conta-geral { font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
 
+/* ── Financeiro: recebidos por período e mês a mês (lib/financeiro-periodo.js, 02/12/2026) ──────
+   Só CSS: a barra de cada mês é a largura do span (proporcional ao maior total). */
+.fin-periodo-head { flex-wrap: wrap; gap: 10px 16px; }
+.fin-periodo-form { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.fin-periodo-form label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--tinta-60); }
+.fin-periodo-form input[type=date] { font: inherit; font-size: 13.5px; padding: 6px 8px; border: 1px solid var(--linha); border-radius: 8px; background: var(--bg); color: var(--tinta); }
+.fin-periodo-form input[type=date]:focus { outline: 2px solid var(--vermelho); outline-offset: 1px; }
+.fin-periodo-corpo { padding: 14px 16px 16px; }
+.fin-periodo-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.fin-periodo-atalhos a { display: inline-block; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--linha); background: var(--bg); color: var(--tinta-60); font-size: 12.5px; font-weight: 700; text-decoration: none; transition: border-color .12s, color .12s; }
+.fin-periodo-atalhos a:hover { border-color: var(--vermelho); color: var(--vermelho-txt); }
+.fin-periodo-atalhos a.on { border-color: var(--vermelho); background: var(--vermelho-bg); color: var(--vermelho-txt); }
+.fin-periodo-legenda { margin: 0 0 14px; font-size: 13.5px; color: var(--tinta-60); }
+.fin-periodo-legenda b { color: var(--tinta); }
+.fin-periodo-aviso { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 6px; background: var(--alerta-bg, #fef3c7); color: var(--alerta-tx, #854d0e); font-size: 12.5px; font-weight: 600; }
+.adm-cards.fin-periodo-cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.fin-periodo-cards .adm-stat span { font-size: 20px; }
+.fin-periodo-contas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-top: 12px; border-top: 1px solid var(--linha2); font-size: 13px; color: var(--tinta-60); }
+.fin-periodo-conta { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--linha2); }
+.fin-periodo-conta i { color: var(--vermelho); }
+.fin-periodo-conta b { color: var(--tinta); font-variant-numeric: tabular-nums; }
+.fin-periodo-exportar { display: inline-flex; gap: 6px; margin-left: auto; }
+.fin-periodo-exportar a { text-decoration: none; }
+.fin-meses-box .adm-box-head { flex-wrap: wrap; gap: 6px 16px; }
+.fin-meses-box .adm-box-head span { font-size: 13px; }
+.fin-meses-rolagem { overflow-x: auto; }
+.fin-meses { min-width: 760px; }
+.fin-meses td, .fin-meses th { white-space: nowrap; }
+.fin-meses td:not(:first-child), .fin-meses th:not(:first-child) { text-align: right; }
+.fin-mes { min-width: 180px; }
+.fin-mes .badge { margin-left: 4px; vertical-align: middle; }
+.fin-mes-barra { display: block; height: 5px; margin-top: 5px; border-radius: 999px; background: var(--linha2); overflow: hidden; }
+.fin-mes-barra span { display: block; height: 100%; border-radius: 999px; background: var(--vermelho); }
+.fin-mes-atual td { background: var(--vermelho-bg); }
+.fin-mes-estorno { color: var(--erro-tx); }
+.fin-var-sobe { color: var(--ok-tx); font-weight: 700; }
+.fin-var-desce { color: var(--erro-tx); font-weight: 700; }
+.fin-meses tfoot td { border-top: 2px solid var(--linha); background: var(--bg); font-weight: 600; }
+@media (max-width: 620px) {
+  .fin-periodo-corpo { padding: 12px; }
+  .fin-periodo-form { width: 100%; }
+  .fin-periodo-form label { flex: 1 1 45%; }
+  .fin-periodo-form input[type=date] { flex: 1; min-width: 0; }
+  .fin-periodo-exportar { margin-left: 0; width: 100%; }
+  .fin-meses { min-width: 640px; }
+}
+
 /* ── Comprovantes da área da saúde (/comprovantes-saude) ─────────────── */
 .cs-pagina { display: grid; gap: 18px; }
 .cs-pagina > .adm-abas { margin: 0; }
