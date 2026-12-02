@@ -9,6 +9,7 @@ const rateLimit = require('express-rate-limit');
 const matriculaRapida = require('../lib/matricula-rapida');
 const visitasSite = require('../lib/visitas');
 const financeiroContas = require('../lib/financeiro-contas');
+const financeiroPeriodo = require('../lib/financeiro-periodo'); // recebidos por período e mês a mês (02/12/2026)
 const { contaDoGateway: unicopagContaDoGateway } = require('../lib/unicopag');
 const pesquisa = require('../lib/pesquisa');
 const { FORA_DO_PRESENCIAL } = require('../lib/turma-online');
@@ -2028,17 +2029,18 @@ router.get('/financeiro', requirePermissao('financeiro:aprovar', 'financeiro:lei
     }
     contasDaMat.forEach((c) => { qtdPorConta[c] += 1; });
   }
+  let mrFin = null; // o resumo da matrícula rápida, lido uma vez: os cartões e o período usam o mesmo
   try {
     const agoraFin = new Date();
-    const mr = await matriculaRapida.resumoPainel({ inicioHoje: agoraFin, inicioSemana: agoraFin, inicioMes: agoraFin });
-    if (mr.ok) {
-      for (const r of mr.recentes.filter((x) => x.valor > 0)) {
+    mrFin = await matriculaRapida.resumoPainel({ inicioHoje: agoraFin, inicioSemana: agoraFin, inicioMes: agoraFin });
+    if (mrFin.ok) {
+      for (const r of mrFin.recentes.filter((x) => x.valor > 0)) {
         recebidoPorConta.segunda += r.valor;
         qtdPorConta.segunda += 1;
         if (r.quando && new Date(r.quando) >= inicioMesFin) mesPorConta.segunda += r.valor;
       }
     }
-  } catch (e) { /* sem a matrícula rápida, os cartões mostram só o da escola */ }
+  } catch (e) { mrFin = null; /* sem a matrícula rápida, os cartões mostram só o da escola */ }
   // Etapa 6: lotes de escolas do curso online (recebidos na conta "manual", na data do recebimento).
   const lotesFin = await somasDosLotes({ inicioMes: inicioMesFin });
   recebidoPorConta.manual += lotesFin.recebidoTotal;
@@ -2049,6 +2051,14 @@ router.get('/financeiro', requirePermissao('financeiro:aprovar', 'financeiro:lei
     mesPorConta[k] = Math.round(mesPorConta[k] * 100) / 100;
   }
   const mesNomeFin = new Date(`${hojeSPStr()}T12:00:00-03:00`).toLocaleDateString('pt-BR', { month: 'long', timeZone: 'America/Sao_Paulo' });
+  // ── Recebidos por período e mês a mês (lib/financeiro-periodo.js, 02/12/2026). As mesmas fontes dos
+  // cartões (mrFin e lotesFin, já lidos acima): o período "este mês" bate com o "Recebido por conta".
+  const periodo = financeiroPeriodo.intervalo(req.query);
+  const fontesPeriodo = { rapida: mrFin, lotes: lotesFin };
+  const [resumoPeriodo, mesAMes] = await Promise.all([
+    financeiroPeriodo.resumoPeriodo({ ...periodo, ...fontesPeriodo }),
+    financeiroPeriodo.mesAMes(fontesPeriodo),
+  ]);
   const contaFiltro = financeiroContas.CONTAS.includes(req.query.conta) ? req.query.conta : 'todas';
   // Conta escolhida: a parte de baixo mostra só as matrículas que tiveram dinheiro naquela conta,
   // com o mesmo cálculo de sempre (valor e etiqueta de cada linha não mudam). Quem pagou parte numa
@@ -2142,6 +2152,11 @@ router.get('/financeiro', requirePermissao('financeiro:aprovar', 'financeiro:lei
     qtdPorConta,
     mesNomeFin,
     nomesContas: financeiroContas.nomesDasContas(),
+    periodo,
+    resumoPeriodo,
+    mesAMes,
+    mediaMensal: financeiroPeriodo.mediaMensal(mesAMes),
+    atalhosPeriodo: financeiroPeriodo.periodos(),
     formatBRL,
     codigoMatricula,
     motivos,
@@ -2172,6 +2187,26 @@ router.get('/financeiro', requirePermissao('financeiro:aprovar', 'financeiro:lei
     estornos,
     reembolsosPendentesLista,
   });
+});
+
+// ---------- Exportar o período do Financeiro (lib/financeiro-periodo.js) ----------
+// A mesma permissão dos relatórios: o arquivo leva a movimentação para fora do sistema. Sem CPF/RG/endereço.
+
+router.get('/financeiro/recebidos.xlsx', requirePermissao('relatorio:baixar'), async (req, res) => {
+  const dados = await financeiroPeriodo.dadosExportacao(req.query);
+  const buffer = await financeiroPeriodo.gerarExcel(dados);
+  await auditar(req, 'BAIXOU_RELATORIO', 'Relatorio', null, { formato: 'xlsx', de: dados.periodo.de, ate: dados.periodo.ate });
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="recebidos-${dados.periodo.de}_a_${dados.periodo.ate}.xlsx"`);
+  res.send(Buffer.from(buffer));
+});
+
+router.get('/financeiro/recebidos.csv', requirePermissao('relatorio:baixar'), async (req, res) => {
+  const dados = await financeiroPeriodo.dadosExportacao(req.query);
+  await auditar(req, 'BAIXOU_RELATORIO', 'Relatorio', null, { formato: 'csv', de: dados.periodo.de, ate: dados.periodo.ate });
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="recebidos-${dados.periodo.de}_a_${dados.periodo.ate}.csv"`);
+  res.send(financeiroPeriodo.gerarCsv(dados));
 });
 
 // ---------- Relatórios (Excel + PDF + Csv) ----------
@@ -3557,6 +3592,7 @@ async function emitirOnline() {
   }
 }
 
-setInterval(emitirOnline, 5_000);
+// unref: o servidor já segura o processo; sem isso, um teste que monta este router nunca termina.
+setInterval(emitirOnline, 5_000).unref();
 
 module.exports = router;

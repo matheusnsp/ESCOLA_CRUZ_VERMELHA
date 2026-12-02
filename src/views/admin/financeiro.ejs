@@ -46,6 +46,144 @@ conta.lote = _lotes.length;
 <% if (flash) { %><div class="adm-ok"><i class="fa-solid fa-circle-check"></i> <%= flash %></div><% } %>
 <% if (erro)  { %><div class="adm-erro"><i class="fa-solid fa-circle-exclamation"></i> <%= erro %></div><% } %>
 
+<!-- ═══ Recebidos por período (lib/financeiro-periodo.js, 02/12/2026): De/Até, atalhos, cartões do período
+     e a comparação mês a mês. Só CSS (a barra de cada mês é a largura do span); nenhum script. ═══ -->
+<%
+  var _rp = resumoPeriodo;
+  var _de = periodo.de, _ate = periodo.ate;
+  // 'AAAA-MM-DD' → 'DD/MM/AAAA'
+  function diaBR(s) { return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); }
+  // Links dos atalhos e da exportação: mantêm a conta escolhida.
+  var _contaQs = contaFiltro !== 'todas' ? '&conta=' + contaFiltro : '';
+  function urlPeriodo(x) { return '/financeiro?de=' + x.de + '&ate=' + x.ate + _contaQs + '#periodo'; }
+  function atalhoOn(x) { return _de === x.de && _ate === x.ate; }
+  function urlExportar(formato) { return '/financeiro/recebidos.' + formato + '?de=' + _de + '&ate=' + _ate; }
+  var ATALHOS = [['esteMes', 'Este mês'], ['mesPassado', 'Mês passado'], ['ultimos30', 'Últimos 30 dias'], ['ultimos12Meses', 'Últimos 12 meses']];
+  var _outros = _rp.porTipo.rapida.valor + _rp.porTipo.lote.valor;
+  var _outrosQtd = _rp.porTipo.rapida.qtd + _rp.porTipo.lote.qtd;
+  // Variação em %, no formato da tela: "+12,5%" / "−8%".
+  function pctBR(v) { var s = String(Math.abs(v)).replace('.', ','); return (v < 0 ? '−' : '+') + s + '%'; }
+  var _maxMes = Math.max.apply(null, mesAMes.map(function (l) { return l.total; }).concat([0]));
+  var CONTAS_FIN_P = ['principal', 'segunda', 'manual'];
+  var ICONE_CONTA_P = { principal: 'fa-globe', segunda: 'fa-bolt', manual: 'fa-cash-register' };
+%>
+<div class="adm-box adm-espaco fin-periodo" id="periodo">
+  <div class="adm-box-head fin-periodo-head">
+    <h2><i class="fa-solid fa-calendar-days"></i> Recebidos por período</h2>
+    <form method="GET" action="/financeiro" class="fin-periodo-form" aria-label="Escolher o período">
+      <% if (contaFiltro !== 'todas') { %><input type="hidden" name="conta" value="<%= contaFiltro %>"><% } %>
+      <label>De <input type="date" name="de" value="<%= _de %>" required></label>
+      <label>Até <input type="date" name="ate" value="<%= _ate %>" required></label>
+      <button type="submit" class="adm-btn-sec adm-btn-mini"><i class="fa-solid fa-magnifying-glass"></i> Ver</button>
+    </form>
+  </div>
+  <div class="fin-periodo-corpo">
+    <div class="fin-periodo-atalhos" aria-label="Períodos prontos">
+      <% ATALHOS.forEach(function (a) { %>
+        <a href="<%= urlPeriodo(atalhosPeriodo[a[0]]) %>" class="<%= atalhoOn(atalhosPeriodo[a[0]]) ? 'on' : '' %>" data-atalho="<%= a[0] %>"><%= a[1] %></a>
+      <% }) %>
+    </div>
+    <p class="fin-periodo-legenda">
+      De <b><%= diaBR(_de) %></b> a <b><%= diaBR(_ate) %></b><%= periodo.padrao ? ' (o mês atual)' : '' %> ·
+      <%= _rp.qtd %> recebimento<%= _rp.qtd === 1 ? '' : 's' %>
+      <% if (_rp.avisoRapida) { %><span class="fin-periodo-aviso"><i class="fa-solid fa-triangle-exclamation"></i> O site da instituição não respondeu: as inscrições da matrícula rápida ficaram de fora.</span><% } %>
+    </p>
+    <div class="adm-cards fin-periodo-cards">
+      <div class="adm-stat ok">
+        <span><%= formatBRL(_rp.total) %></span>
+        <small><i class="fa-solid fa-sack-dollar"></i> Total recebido</small>
+        <small class="adm-stat-sub"><%= _rp.qtd %> recebimento<%= _rp.qtd === 1 ? '' : 's' %> no período</small>
+      </div>
+      <div class="adm-stat">
+        <span><%= formatBRL(_rp.porTipo.taxa.valor) %></span>
+        <small><i class="fa-solid fa-ticket"></i> Taxas de inscrição</small>
+        <small class="adm-stat-sub"><%= _rp.porTipo.taxa.qtd %> inscriç<%= _rp.porTipo.taxa.qtd === 1 ? 'ão' : 'ões' %> (só a taxa)</small>
+      </div>
+      <div class="adm-stat">
+        <span><%= formatBRL(_rp.porTipo.curso.valor) %></span>
+        <small><i class="fa-solid fa-graduation-cap"></i> Matrículas</small>
+        <small class="adm-stat-sub"><%= _rp.porTipo.curso.qtd %> matrícula<%= _rp.porTipo.curso.qtd === 1 ? '' : 's' %> paga<%= _rp.porTipo.curso.qtd === 1 ? '' : 's' %> (curso)</small>
+      </div>
+      <% if (_outros > 0) { %>
+      <div class="adm-stat">
+        <span><%= formatBRL(_outros) %></span>
+        <small><i class="fa-solid fa-bolt"></i> Outros</small>
+        <small class="adm-stat-sub"><%= _rp.porTipo.rapida.qtd %> da matrícula rápida · <%= _rp.porTipo.lote.qtd %> lote<%= _rp.porTipo.lote.qtd === 1 ? '' : 's' %> de escola</small>
+      </div>
+      <% } %>
+      <div class="adm-stat <%= _rp.estornos.valor > 0 ? 'danger' : '' %>">
+        <span><%= formatBRL(_rp.estornos.valor) %></span>
+        <small><i class="fa-solid fa-rotate-left"></i> Estornos</small>
+        <small class="adm-stat-sub"><%= _rp.estornos.qtd %> estorno<%= _rp.estornos.qtd === 1 ? '' : 's' %> no período</small>
+      </div>
+      <div class="adm-stat ok fin-periodo-liquido">
+        <span><%= formatBRL(_rp.liquido) %></span>
+        <small><i class="fa-solid fa-scale-balanced"></i> Líquido</small>
+        <small class="adm-stat-sub">total recebido − estornos</small>
+      </div>
+    </div>
+    <div class="fin-periodo-contas" aria-label="Recebido no período, por conta">
+      <% CONTAS_FIN_P.forEach(function (id) { %>
+        <span class="fin-periodo-conta" data-conta="<%= id %>"><i class="fa-solid <%= ICONE_CONTA_P[id] %>"></i> <%= nomesContas[id] %> <b><%= formatBRL(_rp.porConta[id]) %></b></span>
+      <% }) %>
+      <% if (pode('relatorio:baixar')) { %>
+        <span class="fin-periodo-exportar">
+          <a class="adm-btn-sec adm-btn-mini" href="<%= urlExportar('xlsx') %>"><i class="fa-solid fa-file-excel"></i> Exportar período (Excel)</a>
+          <a class="adm-btn-sec adm-btn-mini" href="<%= urlExportar('csv') %>"><i class="fa-solid fa-file-csv"></i> CSV</a>
+        </span>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="adm-box adm-espaco fin-meses-box" id="mes-a-mes">
+  <div class="adm-box-head">
+    <h2><i class="fa-solid fa-chart-column"></i> Mês a mês (últimos 12 meses)</h2>
+    <span class="adm-mut">Para comparar os meses e prever as férias. Outros = matrícula rápida + lotes de escolas.</span>
+  </div>
+  <div class="fin-meses-rolagem">
+    <table class="adm-table fin-meses">
+      <thead>
+        <tr><th>Mês</th><th>Taxas</th><th>Matrículas</th><th>Outros</th><th>Estornos</th><th>Total</th><th>Líquido</th><th>Variação</th></tr>
+      </thead>
+      <tbody>
+        <% mesAMes.forEach(function (l) { %>
+        <tr class="<%= l.emAndamento ? 'fin-mes-atual' : '' %>" data-mes="<%= l.mes %>">
+          <td class="fin-mes">
+            <b><%= l.rotulo %></b><% if (l.emAndamento) { %> <span class="badge mut">em andamento</span><% } %>
+            <span class="fin-mes-barra" aria-hidden="true"><span style="width: <%= _maxMes > 0 ? Math.round(l.total / _maxMes * 100) : 0 %>%"></span></span>
+          </td>
+          <td><%= formatBRL(l.taxa) %></td>
+          <td><%= formatBRL(l.curso) %></td>
+          <td><%= formatBRL(l.outros) %></td>
+          <td class="<%= l.estornos > 0 ? 'fin-mes-estorno' : '' %>"><%= formatBRL(l.estornos) %></td>
+          <td><strong><%= formatBRL(l.total) %></strong></td>
+          <td><%= formatBRL(l.liquido) %></td>
+          <td class="fin-var">
+            <% if (l.variacao == null) { %><span class="adm-mut">—</span>
+            <% } else if (l.variacao > 0) { %><span class="fin-var-sobe">▲ <%= pctBR(l.variacao) %></span>
+            <% } else if (l.variacao < 0) { %><span class="fin-var-desce">▼ <%= pctBR(l.variacao) %></span>
+            <% } else { %><span class="adm-mut">0%</span><% } %>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td><b>Média mensal</b> <small class="adm-mut">dos <%= mesAMes.length %> meses</small></td>
+          <td><%= formatBRL(mediaMensal.taxa) %></td>
+          <td><%= formatBRL(mediaMensal.curso) %></td>
+          <td><%= formatBRL(mediaMensal.outros) %></td>
+          <td><%= formatBRL(mediaMensal.estornos) %></td>
+          <td><strong><%= formatBRL(mediaMensal.total) %></strong></td>
+          <td><%= formatBRL(mediaMensal.liquido) %></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
 <!-- ═══ Recebido por conta (lib/financeiro-contas.js): só o total de cada conta ═══ -->
 <%
   var CONTAS_FIN = ['principal', 'segunda', 'manual'];
