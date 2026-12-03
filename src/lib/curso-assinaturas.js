@@ -19,8 +19,11 @@ function assinaturasDoForm(body) {
 async function salvarAssinaturasDoCurso(cursoId, body, req, auditar) {
   if (!body.assin) return; // formulário sem a seção de assinaturas
   const { assinantes, escolha } = assinaturasDoForm(body);
-  const { livro } = await certificado.lerAjustes();
-  await certificado.salvarAjustes({ assinantes, livro });
+  const atuais = await certificado.lerAjustes();
+  // O formulário do curso só tem nome e cargo: a assinatura escaneada de cada posição (enviada na aba
+  // Certificados) é mantida. Antes ela era apagada de todo mundo a cada salvamento desta seção.
+  const comImagem = assinantes.map((a, i) => ({ ...a, imagemUrl: (atuais.assinantes[i] && atuais.assinantes[i].imagemUrl) || null }));
+  await certificado.salvarAjustes({ assinantes: comImagem, livro: atuais.livro });
   await extras.salvarExtra('curso', cursoId, { certAssinaturas: escolha });
   if (auditar) await auditar(req, 'EDITOU_ASSINATURAS_CERTIFICADO', 'Curso', cursoId, { escolha });
 }
