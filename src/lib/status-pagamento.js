@@ -118,6 +118,8 @@ async function avisarMatriculaConfirmada(matriculaId) {
       alimento: m.alimentoEntregue === false || m.alimentoEntregue === true,
       link: `${base.replace(/\/+$/, '')}/minha-conta?sec=inscricoes`,
       agenda: semData ? null : `${base.replace(/\/+$/, '')}/turmas/${m.turmaId}/agenda.ics`,
+      // Doação solidária obrigatória (2026-12-09): o mesmo aviso do site, quando o curso mostra.
+      avisoDoacao: await require('./aviso-doacao').textoDoCurso(m.turma.curso),
     });
   } catch (e) {
     console.error('[STATUS-PAGAMENTO] Falha ao enviar e-mail de matrícula confirmada:', e.message);

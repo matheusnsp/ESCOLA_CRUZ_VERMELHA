@@ -1475,7 +1475,7 @@ const uploadAssinaturas = require('multer')({
 const receberAssinaturas = (req, res, next) => uploadAssinaturas(req, res, (err) => { if (err) req.uploadErro = 'Imagem de assinatura grande demais (até 2 MB).'; next(); });
 
 router.post('/modelos', requirePermissao('turmas:gerenciar'), async (req, res) => {
-  await boasVindas.salvarModelo({ texto: req.body.texto, doacao: req.body.doacao, local: req.body.local });
+  await boasVindas.salvarModelo({ texto: req.body.texto, doacao: req.body.doacao, local: req.body.local, avisoSite: req.body.avisoSite });
   await auditar(req, 'EDITOU_MODELOS', 'Configuracao', null, null);
   const voltar = VOLTAR_MODELOS.test(String(req.body.voltar || '')) ? req.body.voltar : '';
   res.redirect('/modelos?ok=' + encodeURIComponent('Modelos salvos.') + (voltar ? '&voltar=' + encodeURIComponent(voltar) : ''));
@@ -2998,6 +2998,7 @@ router.get('/alunos/:id/matriculas', requirePermissao('aluno:gerenciar', 'painel
     },
     orderBy: { criadoEm: 'desc' },
   });
+  await extras.anexar('matricula', matriculas); // cienteDoacaoEm (aviso da doação marcado na inscrição)
 
   res.render('admin/aluno-matriculas', {
     aluno,

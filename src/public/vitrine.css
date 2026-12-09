@@ -691,6 +691,20 @@ html.v-menu-aberto .v-acoes .v-so-pc, html.v-menu-aberto .v-acoes .v-user { disp
   background: #fff4f4; border: 1px solid #f6c9cd; color: #7a1b24; font-size: 13.5px; line-height: 1.55;
 }
 .v-aviso i { color: var(--v-red); margin-top: 3px; }
+/* Doação solidária obrigatória (2026-12-09): caixa acima das turmas e linha no card de valores. Borda vermelha
+   de 2px e rótulo em caixa alta de propósito: a secretaria pediu "de um jeito que ninguém pergunte na hora da aula". */
+.v-doacao {
+  display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; padding: 16px 18px; border-radius: 16px;
+  background: #fff4f4; border: 2px solid var(--v-red); color: #2b2b2b; font-size: 14px; line-height: 1.55;
+}
+.v-doacao > i { color: var(--v-red); font-size: 22px; margin-top: 2px; flex: none; }
+.v-doacao b { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--v-red2); }
+.v-doacao strong { color: var(--v-red2); font-weight: 800; }
+.v-invest-doacao {
+  display: flex; gap: 8px; align-items: center; margin: 12px 0 0; padding: 11px 14px; border-radius: 12px;
+  background: #fff4f4; border: 1px solid #f0b9bd; color: var(--v-red2); font-size: 13.5px; font-weight: 800;
+}
+.v-invest-doacao i { color: var(--v-red); flex: none; }
 .v-vazio-esq { text-align: left; }
 .v-vazio-esq > i { display: inline-block; margin: 0 8px 0 0; font-size: 18px; vertical-align: -2px; }
 .v-vazio-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }

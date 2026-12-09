@@ -64,7 +64,8 @@ describe('cupom na inscrição do presencial', { skip: temBanco ? false : 'sem D
   });
 
   const req = (u, usuario, opts = {}) => fetch(site + u, { redirect: 'manual', ...opts, headers: { ...(opts.headers || {}), ...(usuario ? { 'x-teste-usuario': usuario.id } : {}) } });
-  const post = (u, usuario, corpo) => req(u, usuario, { method: 'POST', body: new URLSearchParams({ _csrf: 'x', ...corpo }), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  // cienteDoacao: o passo do contrato exige marcar que sabe da doação solidária (2026-12-09, lib/aviso-doacao.js).
+  const post = (u, usuario, corpo) => req(u, usuario, { method: 'POST', body: new URLSearchParams({ _csrf: 'x', cienteDoacao: '1', ...corpo }), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
 
   test('tela: campo de cupom; válido risca o curso e recalcula; inválido mostra o motivo', async () => {
     const ana = await novoAluno('ana');

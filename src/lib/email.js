@@ -408,9 +408,11 @@ const ESCOLA_LEVAR = process.env.ESCOLA_LEVAR
  *   alimento     true se a turma pede o 1kg de alimento
  *   link         URL de "Minhas inscrições"
  *   agenda       URL do .ics com as aulas ("Adicionar à agenda") — opcional
+ *   avisoDoacao  texto do aviso "Doação solidária obrigatória" do curso (*negrito* do WhatsApp) — opcional
  */
-async function enviarEmailMatriculaConfirmada(email, nome, dados) {
-  const { curso, inicioTurma, aulas, valorPago, plano, parcelas, alimento, link, agenda } = dados;
+// O HTML fica numa função à parte para o teste conferir o aviso da doação sem mandar e-mail (2026-12-09).
+function htmlMatriculaConfirmada(nome, dados) {
+  const { curso, inicioTurma, aulas, valorPago, plano, parcelas, alimento, link, agenda, avisoDoacao } = dados;
 
   // Cronograma completo quando a turma tem as aulas cadastradas; senão, só
   // a data de início. Vale a pena listar: evita o aluno aparecer no dia
@@ -429,7 +431,15 @@ async function enviarEmailMatriculaConfirmada(email, nome, dados) {
     ? `Pago em ${parcelas}× no cartão de crédito${valorPago ? ' — total ' + valorPago : ''}.`
     : `Pagamento confirmado${valorPago ? ' — ' + valorPago : ''}.`;
 
-  const html = `
+  // Doação solidária obrigatória (2026-12-09; lib/aviso-doacao.js): em destaque, só quando o curso mostra o aviso.
+  const blocoDoacao = avisoDoacao
+    ? `<div style="background:#fff4f4;border:2px solid #cc0000;border-radius:10px;padding:16px 18px;margin:20px 0;">
+        <strong style="display:block;margin-bottom:6px;color:#9c0f1d;text-transform:uppercase;letter-spacing:.08em;font-size:13px;">Doação solidária obrigatória</strong>
+        <p style="margin:0;color:#2b2b2b;font-size:14px;line-height:1.55;">${require('./aviso-doacao').html(avisoDoacao)}</p>
+      </div>`
+    : '';
+
+  return `
     <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;">
       ${CABECALHO}
       <h3 style="margin-bottom:16px;">Matrícula confirmada</h3>
@@ -454,7 +464,7 @@ async function enviarEmailMatriculaConfirmada(email, nome, dados) {
           </span>
         </div>
       </div>
-
+      ${blocoDoacao}
       <a href="${link}" style="display:inline-block;margin:4px 0 24px;background:#cc0000;color:#fff;padding:14px 28px;border-radius:6px;text-decoration:none;font-weight:700;">
         Ver minha matrícula
       </a>
@@ -464,6 +474,11 @@ async function enviarEmailMatriculaConfirmada(email, nome, dados) {
         fale com a secretaria.
       </p>
     </div>`;
+}
+
+async function enviarEmailMatriculaConfirmada(email, nome, dados) {
+  const { curso, link } = dados;
+  const html = htmlMatriculaConfirmada(nome, dados);
 
   await enviar(
     email,
@@ -742,6 +757,7 @@ async function enviarGestorEscola(email, nome, { escola, link, senhaInicial }) {
 }
 
 module.exports = {
+  htmlMatriculaConfirmada,
   enviarCertificadoWebinarPronto, enviarWebinarConfirmado, enviarWebinarLembrete, enviarWebinarNovoHorario, enviarWebinarGravacao,
   enviarVagaLiberada,
   enviarGestorEscola,

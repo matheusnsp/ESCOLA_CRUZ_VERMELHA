@@ -16,6 +16,7 @@ const { anexarOnline } = require('../lib/ead-publicacao');
 const cursoSoOnline = require('../lib/ead-curso-online');
 const escolaDigital = require('../lib/escola-digital');
 const cacheRapido = require('../lib/cache-rapido');
+const avisoDoacao = require('../lib/aviso-doacao'); // aviso "Doação solidária obrigatória" (2026-12-09)
 const extras = require('../lib/extras');
 const vitrine = require('../lib/vitrine');
 const { icsDaTurma } = require('../lib/agenda');
@@ -569,8 +570,11 @@ router.get('/cursos/:cursoId', async (req, res, next) => {
   // Escola Digital desligada: nenhum link para o online na página do presencial (cópia: o objeto vem do cache).
   const cursoPagina = curso.online && !(await escolaDigital.estaLigada()) ? { ...curso, online: null } : curso;
   const cupomSite = await cupomSiteSeguro([curso, ...outros], cfgMap); // 2026-11-17 (também nos "outros cursos")
+  // Aviso da doação solidária (2026-12-09): o texto padrão de /modelos fica no mesmo cache curto do catálogo.
+  const modeloAviso = await catalogo(res, 'aviso-doacao', () => require('../lib/boas-vindas').lerModelo());
   res.render('curso-detalhe', {
     cupomSite,
+    avisoDoacao: avisoDoacao.html(avisoDoacao.textoParaCurso(cursoPagina, modeloAviso)) || null,
     curso: cursoPagina,
     outros,
     formatBRL,
@@ -673,10 +677,11 @@ router.get('/inscrever/:turmaId', requireLogin, limiteCupom, async (req, res) =>
   // o parcelado só é mostrado se o curso não saiu de graça pelo cupom.
   const numParcelas = Number(turma.curso.parcelas) || 1;
   const ofereceParcelado = !ehPassaporte && numParcelas > 1;
-  const [aVista, parceladoCalc, saude] = await Promise.all([
+  const [aVista, parceladoCalc, saude, textoDoacao] = await Promise.all([
     calcularValores(turma.curso, 'A_VISTA', req.session.usuarioId, { cupom: cupomInfo.cupom }),
     ofereceParcelado ? calcularValores(turma.curso, 'PARCELADO', req.session.usuarioId, { cupom: cupomInfo.cupom }) : null,
     situacaoSaude(turma.curso, req.session.usuarioId, req.query),
+    avisoDoacao.textoDoCurso(turma.curso), // aviso da doação solidária no passo do contrato (2026-12-09)
   ]);
   let parcelado = null;
   let parceladoComJuros = null;
@@ -690,6 +695,7 @@ router.get('/inscrever/:turmaId', requireLogin, limiteCupom, async (req, res) =>
     aVista, parcelado, parceladoComJuros, cupomInfo,
     ehPassaporte,
     saude,
+    avisoDoacao: avisoDoacao.html(textoDoacao) || null,
     etapaAtual: 'escolha',
     erro: req.query.erro === 'expirado'
       ? 'O tempo para concluir o pagamento acabou. A cobrança foi cancelada — você pode começar de novo.'
@@ -750,6 +756,14 @@ router.post('/inscrever/:turmaId', requireLogin, limiteCupom, cobrancaLimiter, a
   const cupom = cupomInfo.cupom;
   const valoresDe = (plano) => calcularValores(turma.curso, plano, req.session.usuarioId, { cupom });
 
+  // Aviso da doação solidária (2026-12-09): quando o curso mostra, o aluno precisa ter marcado "estou ciente" no
+  // passo do contrato; a data fica na matrícula (extra cienteDoacaoEm) para a secretaria provar que avisou.
+  const textoDoacao = await avisoDoacao.textoDoCurso(turma.curso);
+  const registrarCiente = async (m) => {
+    if (!textoDoacao || !m) return;
+    try { await avisoDoacao.registrarCiente(m.id); } catch (e) { console.error('[Inscrição] ciente da doação:', e.message); }
+  };
+
   const reRenderErro = async (msg, etapaAtual = 'escolha', status = 400) => {
     const aVista = await valoresDe('A_VISTA');
     let parcelado = null, parceladoComJuros = null;
@@ -763,6 +777,7 @@ router.post('/inscrever/:turmaId', requireLogin, limiteCupom, cobrancaLimiter, a
       aVista, parcelado, parceladoComJuros, cupomInfo: cupomInfo.erro ? cupomInfo : { ...cupomInfo, pediu: false },
       ehPassaporte, etapaAtual, erro: msg,
       saude: await situacaoSaude(turma.curso, req.session.usuarioId),
+      avisoDoacao: avisoDoacao.html(textoDoacao) || null,
     });
   };
 
@@ -773,6 +788,8 @@ router.post('/inscrever/:turmaId', requireLogin, limiteCupom, cobrancaLimiter, a
   if (saude.exige && !saude.liberado) {
     return res.redirect(`/inscrever/${turma.id}?erroComprovante=${encodeURIComponent('Envie o comprovante de que você é da área da saúde para continuar.')}#comprovante`);
   }
+
+  if (textoDoacao && String(req.body.cienteDoacao || '') !== '1') return reRenderErro('Marque que está ciente da doação solidária.');
 
   // ---------------- Passaporte: mantém o fluxo presencial já existente ----------------
   if (ehPassaporte) {
@@ -797,6 +814,7 @@ router.post('/inscrever/:turmaId', requireLogin, limiteCupom, cobrancaLimiter, a
         statusPagamento: 'PENDENTE',
       });
       await gravarCupomInscricao(matricula.id, cupom, valoresCalculados);
+      await registrarCiente(matricula);
       if (cupom && total <= 0) { await confirmarSemCobranca(matricula, cupom); return res.redirect('/minha-conta?inscrito=1'); }
 
       // Sem gateway aqui, mas o limite de tentativas e a trava contra pedido duplicado valem.
@@ -851,6 +869,7 @@ router.post('/inscrever/:turmaId', requireLogin, limiteCupom, cobrancaLimiter, a
       return reRenderErro('Não foi possível concluir a inscrição.');
     }
     await gravarCupomInscricao(matricula.id, cupom, valoresCalculados);
+    await registrarCiente(matricula);
     if (cupom && total <= 0) {
       await confirmarSemCobranca(matricula, cupom);
       return res.redirect('/minha-conta?inscrito=1');
@@ -884,6 +903,7 @@ router.post('/inscrever/:turmaId', requireLogin, limiteCupom, cobrancaLimiter, a
         statusPagamento: 'PENDENTE',
       });
       await gravarCupomInscricao(mp.id, cupom, valoresCalculados);
+      await registrarCiente(mp);
     } catch (err) {
       console.error('[Inscrição] Erro ao criar matrícula (presencial):', err.message);
       return reRenderErro('Não foi possível concluir a inscrição.');
@@ -913,6 +933,7 @@ router.post('/inscrever/:turmaId', requireLogin, limiteCupom, cobrancaLimiter, a
       statusPagamento: 'PENDENTE',
     });
     await gravarCupomInscricao(mp.id, cupom, valoresCalculados);
+    await registrarCiente(mp);
   } catch (err) {
     console.error('[Inscrição] Erro ao criar matrícula (parcelado):', err.message);
     return reRenderErro('Não foi possível concluir a inscrição.');

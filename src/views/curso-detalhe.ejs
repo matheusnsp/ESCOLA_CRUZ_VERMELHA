@@ -117,6 +117,17 @@ function dataLonga(d) {
         <div class="v-bloco" id="turmas">
           <p class="v-kicker">Turmas abertas</p>
           <h2><%= temTurma ? (turmas.length === 1 ? 'Escolha sua turma' : 'Escolha a sua turma') : 'Sem turma aberta no momento' %></h2>
+          <% var _avisoDoacao = typeof avisoDoacao !== 'undefined' ? avisoDoacao : null; %>
+          <% if (_avisoDoacao) { %>
+            <%# Doação solidária obrigatória (2026-12-09; lib/aviso-doacao.js): antes de escolher a turma, para ninguém chegar à aula sem saber. %>
+            <div class="v-doacao">
+              <i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>
+              <div>
+                <b>Doação solidária obrigatória</b>
+                <span><%- _avisoDoacao %></span>
+              </div>
+            </div>
+          <% } %>
           <% if (!temTurma) { %>
             <div class="v-vazio v-vazio-esq">
               <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
@@ -158,6 +169,9 @@ function dataLonga(d) {
           <p class="v-invest-obs">Valores para pagamento à vista. No parcelamento no cartão incide juros, então o total parcelado é maior; o valor exato de cada parcela aparece na hora da inscrição.</p>
           <% if (temTurma) { %>
             <a class="v-btn v-btn-red v-btn-grande v-btn-bloco" href="<%= alvoCta %>"><%= textoCta %> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          <% } %>
+          <% if (_avisoDoacao) { %>
+            <p class="v-invest-doacao"><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i> + doação solidária obrigatória na entrada</p>
           <% } %>
           <a class="v-invest-whats" href="<%= whats %>" target="_blank" rel="noopener">Dúvidas? Fale com a secretaria</a>
         </div>

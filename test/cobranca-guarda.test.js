@@ -223,7 +223,8 @@ describe('proteção contra rajadas de cobrança', { skip: temBanco ? false : 's
     // volta à tela de pagamento. Assim os 12 pedidos disputam a mesma cobrança, e não a criação da matrícula.
     const m = await prisma.matricula.create({ data: { alunoId: u.id, turmaId: turma.id, plano: 'A_VISTA', forma: 'PIX', valorCurso: 550, valorTaxaMatricula: 50, statusPagamento: 'PENDENTE' } });
     const chamadas = gateway.length;
-    const rs = await Promise.all(Array.from({ length: 12 }, (_, i) => post(`/inscrever/${turma.id}`, u, { plano: 'A_VISTA', forma: 'PIX' }, '10.9.5.' + (1 + i))));
+    // cienteDoacao: o passo do contrato exige marcar que sabe da doação solidária (2026-12-09, lib/aviso-doacao.js).
+    const rs = await Promise.all(Array.from({ length: 12 }, (_, i) => post(`/inscrever/${turma.id}`, u, { plano: 'A_VISTA', forma: 'PIX', cienteDoacao: '1' }, '10.9.5.' + (1 + i))));
     assert.equal((await prisma.matricula.count({ where: { alunoId: u.id } })), 1);
     assert.equal((await pagamentos(m)).length, 1);
     assert.equal(gateway.length, chamadas + 1);

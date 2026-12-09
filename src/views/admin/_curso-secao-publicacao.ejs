@@ -5,6 +5,24 @@
   </label>
   <small class="adm-hint full">Na inscrição, o aluno só passa para o pagamento depois de enviar um documento (carteira do conselho, diploma, declaração da faculdade ou do curso técnico). A secretaria confere em Alunos → Comprovantes da saúde.</small>
 
+  <%# Aviso da doação solidária no site (2026-12-09; lib/aviso-doacao.js). A caixa do texto próprio só aparece com
+      "Texto próprio deste curso" escolhido (regra em admin.css, sem script). %>
+  <% var _aviso = c.avisoDoacao === 'proprio' || c.avisoDoacao === 'nenhum' ? c.avisoDoacao : 'padrao'; %>
+  <label class="full">
+    Aviso de doação solidária no site
+    <select name="avisoDoacao">
+      <option value="padrao" <%= _aviso === 'padrao' ? 'selected' : '' %>>Usar o texto padrão</option>
+      <option value="proprio" <%= _aviso === 'proprio' ? 'selected' : '' %>>Texto próprio deste curso</option>
+      <option value="nenhum" <%= _aviso === 'nenhum' ? 'selected' : '' %>>Não mostrar neste curso</option>
+    </select>
+    <small class="adm-hint">Aparece na página do curso, no passo do contrato da inscrição (com "estou ciente" obrigatório), no e-mail de matrícula confirmada e em Minha conta. O texto padrão é editado em <a href="/modelos#aviso-doacao">Modelos</a>.</small>
+  </label>
+  <label class="full adm-aviso-doacao-texto">
+    Texto do aviso deste curso
+    <textarea name="avisoDoacaoTexto" rows="4" maxlength="1000"><%= c.avisoDoacaoTexto || '' %></textarea>
+    <small class="adm-hint">Use *asteriscos* para negrito, como no WhatsApp.</small>
+  </label>
+
   <h2 class="adm-form-secao full"><i class="fa-solid fa-globe"></i> Publicação</h2>
 
   <label class="check full">

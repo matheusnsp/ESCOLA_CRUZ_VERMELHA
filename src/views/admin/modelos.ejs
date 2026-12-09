@@ -56,6 +56,15 @@
     <textarea name="local" rows="2"><%= modelo.local %></textarea>
   </label>
 
+  <%# Aviso da doação no site (2026-12-09; lib/aviso-doacao.js): antes de pagar, em cada curso presencial. %>
+  <h2 class="adm-form-secao full" id="aviso-doacao"><i class="fa-solid fa-hand-holding-heart"></i> Aviso da doação no site</h2>
+  <label class="full">
+    Aviso da doação no site
+    <textarea name="avisoSite" rows="4"><%= modelo.avisoSite %></textarea>
+    <small class="adm-hint">Aparece antes de pagar: na página de cada curso presencial, no passo do contrato da inscrição (o aluno marca que está ciente), no e-mail de matrícula confirmada e em Minha conta.
+      Use *asteriscos* para negrito. Cada curso pode usar um texto próprio ou não mostrar (Cursos → Inscrição e publicação). Apague tudo e salve para voltar ao texto original.</small>
+  </label>
+
 
   <div class="full adm-form-rodape">
     <button type="submit" class="adm-btn"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>

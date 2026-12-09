@@ -278,6 +278,20 @@ const _trilha = _totalPassos === 2
         </section>
         <% } %>
 
+        <% var _avisoDoacao = typeof avisoDoacao !== 'undefined' ? avisoDoacao : null; %>
+        <% if (_avisoDoacao) { %>
+        <%# Doação solidária obrigatória (2026-12-09; lib/aviso-doacao.js): o aluno marca que está ciente antes de
+            seguir para o pagamento; o campo oculto cienteDoacao vai nos formulários e o POST exige "1". %>
+        <div class="chk-doacao anima" style="--d:2" id="avisoDoacao">
+          <b><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i> Doação solidária obrigatória</b>
+          <p><%- _avisoDoacao %></p>
+          <label>
+            <input type="checkbox" id="cienteDoacao" <% if (_abrirNoPagamento) { %>checked<% } %>>
+            <span>Estou ciente de que a doação solidária é obrigatória para entrar na aula.</span>
+          </label>
+        </div>
+        <% } %>
+
         <label class="chk-aceite anima" style="--d:2">
           <input type="checkbox" id="aceiteContrato" <% if (_abrirNoPagamento) { %>checked<% } %>>
           <span class="chk-chave" aria-hidden="true"></span>
@@ -334,7 +348,7 @@ const _trilha = _totalPassos === 2
         <% if (ehPassaporte) { %>
         <!-- ── Passaporte: à vista, pago na secretaria ─────────────────── -->
         <form method="POST" action="/inscrever/<%= turma.id %>" novalidate data-cobranca>
-          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %>
+          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %><% if (_avisoDoacao) { %><input type="hidden" name="cienteDoacao" value="<%= _abrirNoPagamento ? '1' : '' %>"><%# ciente da doação (2026-12-09) %><% } %>
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="hidden" name="plano" value="A_VISTA">
 
@@ -428,7 +442,7 @@ const _trilha = _totalPassos === 2
         <!-- ── À vista ──────────────────────────────────────────────────── -->
         <div id="blocoAVista">
           <form method="POST" action="/inscrever/<%= turma.id %>" novalidate id="formAVista" data-cobranca>
-          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %>
+          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %><% if (_avisoDoacao) { %><input type="hidden" name="cienteDoacao" value="<%= _abrirNoPagamento ? '1' : '' %>"><%# ciente da doação (2026-12-09) %><% } %>
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="plano" value="A_VISTA">
 
@@ -484,7 +498,7 @@ const _trilha = _totalPassos === 2
         <% if (parcelado && parceladoComJuros) { %>
         <div id="blocoParcelado" hidden>
           <form method="POST" action="/inscrever/<%= turma.id %>" novalidate id="formParcelado">
-          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %>
+          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %><% if (_avisoDoacao) { %><input type="hidden" name="cienteDoacao" value="<%= _abrirNoPagamento ? '1' : '' %>"><%# ciente da doação (2026-12-09) %><% } %>
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="plano" value="PARCELADO">
 
@@ -525,7 +539,7 @@ const _trilha = _totalPassos === 2
         <% if (false) { %>
         <div id="blocoPresencial" hidden>
           <form method="POST" action="/inscrever/<%= turma.id %>" novalidate id="formPresencial">
-          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %>
+          <input type="hidden" name="cupom" value="<%= typeof _cp !== 'undefined' && _cp.cupom ? _cp.codigo : '' %>"><%# cupom aplicado na tela (2026-11-09) %><% if (_avisoDoacao) { %><input type="hidden" name="cienteDoacao" value="<%= _abrirNoPagamento ? '1' : '' %>"><%# ciente da doação (2026-12-09) %><% } %>
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="plano" value="PRESENCIAL">
 
@@ -795,10 +809,17 @@ const _trilha = _totalPassos === 2
 
   // Curso da área da saúde sem comprovante: o botão fica travado até o envio (a tela recarrega).
   var faltaComprovante = btnIrPagamento && btnIrPagamento.getAttribute('data-falta-comprovante') === '1';
-  if (btnIrPagamento && chk) btnIrPagamento.disabled = !chk.checked || faltaComprovante;
-  if (chk) chk.addEventListener('change', function () {
-    if (btnIrPagamento) btnIrPagamento.disabled = !this.checked || faltaComprovante;
-  });
+  // Doação solidária obrigatória (2026-12-09): quando o curso mostra o aviso, o "estou ciente" também trava o
+  // botão, e o valor vai nos campos ocultos cienteDoacao dos formulários (o servidor exige "1").
+  var chkDoacao = document.getElementById('cienteDoacao');
+  function liberarContinuar() {
+    if (btnIrPagamento) btnIrPagamento.disabled = !(chk && chk.checked) || (chkDoacao && !chkDoacao.checked) || faltaComprovante;
+    var ciente = chkDoacao && chkDoacao.checked ? '1' : '';
+    document.querySelectorAll('input[name="cienteDoacao"]').forEach(function (c) { c.value = ciente; });
+  }
+  liberarContinuar();
+  if (chk) chk.addEventListener('change', liberarContinuar);
+  if (chkDoacao) chkDoacao.addEventListener('change', liberarContinuar);
 
   if (btnIrPagamento) btnIrPagamento.addEventListener('click', function () {
     passoContrato.hidden = true;

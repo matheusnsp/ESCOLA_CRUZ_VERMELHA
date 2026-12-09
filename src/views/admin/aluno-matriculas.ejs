@@ -138,6 +138,15 @@
                 }) %>
               </small>
 
+              <!-- CIENTE DA DOAÇÃO SOLIDÁRIA (marcado no passo do contrato; lib/aviso-doacao.js) -->
+              <% if (m.cienteDoacaoEm) { %>
+                <br>
+                <small class="adm-mut adm-ciente-doacao">
+                  <i class="fa-solid fa-hand-holding-heart"></i>
+                  Ciente da doação em <%= new Date(m.cienteDoacaoEm).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) %>
+                </small>
+              <% } %>
+
               <!-- TENTATIVAS DE PAGAMENTO EM RAJADA (lib/cobranca-guarda.js) -->
               <% ((typeof rajadas !== 'undefined' && rajadas[m.id]) || []).forEach(function (r) { %>
                 <br>
