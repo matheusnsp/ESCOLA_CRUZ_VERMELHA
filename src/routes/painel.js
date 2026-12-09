@@ -105,6 +105,20 @@ async function avisosDeBoasVindas(matriculas) {
   }
 }
 
+// Doação solidária obrigatória (2026-12-09; lib/aviso-doacao.js): { cursoId: html } dos cursos presenciais das
+// inscrições, para a linha no card. Nunca derruba "Minha conta".
+async function avisosDeDoacao(matriculas) {
+  try {
+    const avisoDoacao = require('../lib/aviso-doacao');
+    const cursos = Object.values(Object.fromEntries(matriculas.filter((m) => m.turma.status !== 'ONLINE').map((m) => [m.turma.cursoId, m.turma.curso])));
+    const textos = await avisoDoacao.textosDosCursos(cursos);
+    return Object.fromEntries(Object.entries(textos).map(([id, t]) => [id, avisoDoacao.html(t) || null]));
+  } catch (e) {
+    console.error('[AVISO-DOAÇÃO] Minha conta:', e.message);
+    return {};
+  }
+}
+
 // Comprovante da área da saúde (lib/comprovante-saude.js) em Minha conta: aparece quando o aluno
 // tem inscrição em andamento num curso que exige. Cobre quem se inscreveu antes da exigência e
 // quem veio pela matrícula rápida.
@@ -162,12 +176,13 @@ router.get('/minha-conta', requireLogin, async (req, res) => {
   const matriculasComRetomada = matriculas.map((m) => ({ ...m, retomada: calcularRetomada(m) }));
 
   // As quatro leituras não dependem uma da outra: em paralelo (eram 4 idas ao banco em sequência).
-  const [cursosOnline, ebooks, webinarios, saude, avisosTurma] = await Promise.all([
+  const [cursosOnline, ebooks, webinarios, saude, avisosTurma, avisosDoacao] = await Promise.all([
     require('../lib/ead-meus-cursos').meusCursosOnline(usuario.id).catch((e) => { console.error('[Minha conta] cursos online:', e.message); return []; }),
     require('../lib/ebook').meus(usuario.id).catch((e) => { console.error('[Minha conta] e-books:', e.message); return []; }),
     require('../lib/webinario').meus(usuario.id).catch((e) => { console.error('[Minha conta] webinários:', e.message); return []; }),
     saudeDaConta(usuario.id, matriculas, req.query),
     avisosDeBoasVindas(matriculas),
+    avisosDeDoacao(matriculas),
   ]);
 
   res.render('minha-conta', {
@@ -176,6 +191,7 @@ router.get('/minha-conta', requireLogin, async (req, res) => {
     // O curso online (turma ONLINE) tem a aba própria "Cursos online" (etapa 7); as inscrições ficam só com o presencial.
     matriculas: matriculasComRetomada.filter((m) => m.turma.status !== 'ONLINE'),
     urlOnline: require('../lib/vitrine').urlOnline,
+    avisosDoacao,
     cursosOnline,
     ebooks,
     webinarios,

@@ -5,9 +5,11 @@
 // em 30/09 uma versão que dependia de colunas novas derrubou a produção porque o banco não tinha
 // recebido a migração. Aqui a estrutura do banco que o Prisma usa não muda.
 //
-//   curso: nomeCertificado, conteudoProgramatico, certificadoValidade
+//   curso: nomeCertificado, conteudoProgramatico, certificadoValidade,
+//          avisoDoacao ('proprio' | 'nenhum'; ausente = padrão) e avisoDoacaoTexto (aviso da doação no site, lib/aviso-doacao.js)
 //   turma: instrutorNome, instrutorRegistro, boasVindasDoacao, boasVindasEnviadaEm (ISO), lotouEm (ISO; fechou por lotação)
-//   matricula: confirmacaoTurmaEm (ISO; aula confirmada pelo WhatsApp na lista de alunos da turma)
+//   matricula: confirmacaoTurmaEm (ISO; aula confirmada pelo WhatsApp na lista de alunos da turma),
+//              cienteDoacaoEm (ISO; marcou na inscrição que sabe da doação solidária obrigatória)
 
 const prisma = require('../db');
 

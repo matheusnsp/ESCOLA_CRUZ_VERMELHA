@@ -189,7 +189,8 @@ describe('cupom de valor final no banco', { skip: temBanco ? false : 'sem DATABA
     const depois = await (await req(`/inscrever/${turma.id}`, { ...ana, cookie })).text();
     assert.doesNotMatch(depois, /aplicado/, 'tirou: não volta sozinho');
     const bia = await novoAluno('bia');
-    const r = await req(`/inscrever/${turma.id}`, bia, { method: 'POST', body: new URLSearchParams({ _csrf: 'x', plano: 'A_VISTA', forma: 'PIX', cupom: `SITEA${s}` }), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+    // cienteDoacao: o passo do contrato exige marcar que sabe da doação solidária (2026-12-09, lib/aviso-doacao.js).
+    const r = await req(`/inscrever/${turma.id}`, bia, { method: 'POST', body: new URLSearchParams({ _csrf: 'x', plano: 'A_VISTA', forma: 'PIX', cupom: `SITEA${s}`, cienteDoacao: '1' }), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
     assert.equal(r.status, 302);
     const m = await prisma.matricula.findFirst({ where: { alunoId: bia.id, turmaId: turma.id }, include: { cupomEad: true } });
     assert.equal(Number(m.valorCurso), 150); assert.equal(Number(m.valorTaxaMatricula), 0);

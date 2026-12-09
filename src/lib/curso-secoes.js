@@ -16,7 +16,7 @@ const SECOES = {
   pagina: secao('Página no site', 'Salvar página', 'pagina', ['nome', 'descricao', 'descricaoLonga', 'cargaHoraria', 'escolaridadeMinima', 'categoria', 'pedido']),
   valores: secao('Valores', 'Salvar valores', 'valores', ['precoAvista', 'precoCheio', 'parcelas', 'taxaMatricula']),
   certificado: secao('Certificado', 'Salvar certificado', 'certificado', ['nomeCertificado', 'conteudoProgramatico', 'certificadoValidadeMeses']),
-  publicacao: secao('Inscrição e publicação', 'Salvar', 'publicacao', ['ativo', 'exigeComprovanteSaude']),
+  publicacao: secao('Inscrição e publicação', 'Salvar', 'publicacao', ['ativo', 'exigeComprovanteSaude', 'avisoDoacao', 'avisoDoacaoTexto']),
 };
 const DUVIDAS = { secao: 'duvidas', rotulo: 'Dúvidas frequentes', botao: 'Adicionar as marcadas', caminho: (id) => `/cursos/${id}/duvidas` };
 
@@ -70,10 +70,18 @@ function lerSecao(nome, body = {}) {
     return { dados: {}, extras, erro: null };
   }
   if (nome === 'publicacao') {
+    // Aviso da doação solidária no site (2026-12-09; lib/aviso-doacao.js): 'padrao' (ausente) usa o texto de
+    // /modelos; 'proprio' guarda o texto deste curso; 'nenhum' esconde. Texto próprio vazio não tem como valer.
+    const avisoDoacao = ['proprio', 'nenhum'].includes(b.avisoDoacao) ? b.avisoDoacao : null;
+    const avisoDoacaoTexto = avisoDoacao === 'proprio' ? String(b.avisoDoacaoTexto || '').replace(/\r\n/g, '\n').trim().slice(0, 1000) || null : null;
     return {
       dados: { ativo: b.ativo === 'on' || b.ativo === 'true' || b.ativo === true },
-      extras: { exigeComprovanteSaude: b.exigeComprovanteSaude === 'on' || b.exigeComprovanteSaude === true ? true : null },
-      erro: null,
+      extras: {
+        exigeComprovanteSaude: b.exigeComprovanteSaude === 'on' || b.exigeComprovanteSaude === true ? true : null,
+        avisoDoacao,
+        avisoDoacaoTexto,
+      },
+      erro: avisoDoacao === 'proprio' && !avisoDoacaoTexto ? 'Escreva o aviso de doação deste curso ou escolha outra opção.' : null,
     };
   }
   throw new Error(`seção desconhecida: ${nome}`);

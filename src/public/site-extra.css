@@ -2312,6 +2312,14 @@ body > section { flex: 1 0 auto; }
 }
 .ct-agenda i { color: #d9081f; }
 .ct-agenda:hover { border-color: #d9081f; }
+/* Doação solidária obrigatória no card da inscrição (2026-12-09; lib/aviso-doacao.js). */
+.ct-doacao {
+  position: relative; z-index: 2; display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px;
+  border-radius: 12px; background: #fff4f4; border: 1.5px solid #d9081f; color: #2b2b2b; font-size: 13.5px; line-height: 1.5;
+}
+.ct-doacao i { color: #d9081f; margin-top: 3px; flex: none; }
+.ct-doacao b { color: #9c0f1d; }
+.ct-doacao strong { color: #9c0f1d; }
 
 /* Minha conta → Cursos online (etapa 7): barra de progresso e o aviso na aba Inscrições */
 .ct-online-progresso { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; font-size: 13px; color: #555; }

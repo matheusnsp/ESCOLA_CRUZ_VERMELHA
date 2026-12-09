@@ -58,8 +58,13 @@ test('lerSecao certificado e publicacao', () => {
   assert.ok(S.SECOES.certificado.campos.includes('certificadoValidadeMeses') && !S.SECOES.certificado.campos.includes('certificadoValidade'));
   const p = S.lerSecao('publicacao', {});
   assert.deepEqual(p.dados, { ativo: false });
-  assert.deepEqual(p.extras, { exigeComprovanteSaude: null });
-  assert.deepEqual(S.lerSecao('publicacao', { ativo: 'on', exigeComprovanteSaude: 'on' }), { dados: { ativo: true }, extras: { exigeComprovanteSaude: true }, erro: null });
+  assert.deepEqual(p.extras, { exigeComprovanteSaude: null, avisoDoacao: null, avisoDoacaoTexto: null });
+  assert.deepEqual(S.lerSecao('publicacao', { ativo: 'on', exigeComprovanteSaude: 'on' }), { dados: { ativo: true }, extras: { exigeComprovanteSaude: true, avisoDoacao: null, avisoDoacaoTexto: null }, erro: null });
+  // Aviso da doação solidária no site (2026-12-09): 'padrao' não grava nada; 'proprio' exige texto; 'nenhum' esconde.
+  assert.deepEqual(S.lerSecao('publicacao', { avisoDoacao: 'padrao', avisoDoacaoTexto: 'ignorado' }).extras, { exigeComprovanteSaude: null, avisoDoacao: null, avisoDoacaoTexto: null });
+  assert.deepEqual(S.lerSecao('publicacao', { avisoDoacao: 'proprio', avisoDoacaoTexto: ' Traga *1 kg de alimento*.\r\n' }).extras, { exigeComprovanteSaude: null, avisoDoacao: 'proprio', avisoDoacaoTexto: 'Traga *1 kg de alimento*.' });
+  assert.match(S.lerSecao('publicacao', { avisoDoacao: 'proprio', avisoDoacaoTexto: '  ' }).erro, /Escreva o aviso/);
+  assert.deepEqual(S.lerSecao('publicacao', { avisoDoacao: 'nenhum', avisoDoacaoTexto: 'x' }).extras, { exigeComprovanteSaude: null, avisoDoacao: 'nenhum', avisoDoacaoTexto: null });
   assert.throws(() => S.lerSecao('foto', {}), /seção desconhecida/);
 });
 

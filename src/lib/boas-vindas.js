@@ -10,6 +10,8 @@
 //
 // O texto padrão fica em Configuracao ('boasvindas_texto', 'boasvindas_doacao', 'boasvindas_local')
 // e é editado em /modelos. Cada turma pode trocar só o trecho da doação (extra da turma).
+// O aviso da doação no site ('aviso_doacao_site', 2026-12-09) mora no mesmo modelo (campo avisoSite) e é editado
+// na mesma tela; quem monta o aviso é lib/aviso-doacao.js.
 // Marcações no estilo WhatsApp: *negrito*. Campos: {CURSO} {curso} {data} {hora} {local} {doacao}.
 
 const prisma = require('../db');
@@ -48,8 +50,8 @@ const DOACAO_PADRAO = 'Gostaríamos de lembrar da importância da doação solid
 const LOCAL_PADRAO = `Praça da Cruz Vermelha n° 10 - 12 Centro/RJ
 Palácio da Cruz Vermelha Brasileira Filial Estadual do Rio de Janeiro`;
 
-const CHAVES = { texto: 'boasvindas_texto', doacao: 'boasvindas_doacao', local: 'boasvindas_local' };
-const PADROES = { texto: TEXTO_PADRAO, doacao: DOACAO_PADRAO, local: LOCAL_PADRAO };
+const CHAVES = { texto: 'boasvindas_texto', doacao: 'boasvindas_doacao', local: 'boasvindas_local', avisoSite: 'aviso_doacao_site' };
+const PADROES = { texto: TEXTO_PADRAO, doacao: DOACAO_PADRAO, local: LOCAL_PADRAO, avisoSite: require('./aviso-doacao').TEXTO_PADRAO };
 
 async function lerModelo() {
   const cfgs = await prisma.configuracao.findMany({ where: { chave: { in: Object.values(CHAVES) } } });

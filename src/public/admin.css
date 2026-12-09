@@ -2503,3 +2503,8 @@ body.adm-assist-aberto .adm-assist-btn { display: none; }
 /* ===== Certificados: sub-abas por modalidade (2026-11-26). A barra usa .adm-abas; a prévia fica dentro do formulário. ===== */
 .adm-cert-previa .adm-form-secao { margin-top: 0; }
 .adm-cert-comum { margin-top: 4px; }
+
+/* ===== Curso › Inscrição e publicação: aviso da doação no site (2026-12-09). O texto próprio só aparece com a opção
+   "Texto próprio deste curso" escolhida; sem script, pela regra :has(). ===== */
+.adm-aviso-doacao-texto { display: none; }
+.adm-form:has(select[name="avisoDoacao"] option[value="proprio"]:checked) .adm-aviso-doacao-texto { display: block; }
